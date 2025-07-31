@@ -21,7 +21,7 @@ public class User {
     private String firstName;
     @Nonnull
     private String lastName;
-    private String fullName = firstName + " " + lastName;
+    private String fullName;
     @Column(unique = true, nullable = false)
     private String cpfCnpj;
     @Column(unique = true, nullable = false)
@@ -34,5 +34,10 @@ public class User {
 
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
     private Wallet wallet;
+
+    @PrePersist
+    void prePersist() {
+        this.fullName = this.firstName + " " + this.lastName;
+    }
 
 }
