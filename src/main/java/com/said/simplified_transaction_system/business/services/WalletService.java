@@ -1,5 +1,6 @@
 package com.said.simplified_transaction_system.business.services;
 
+import com.said.simplified_transaction_system.business.exceptions.ResourceNotFoundException;
 import com.said.simplified_transaction_system.infrastructure.entities.User;
 import com.said.simplified_transaction_system.infrastructure.entities.Wallet;
 import com.said.simplified_transaction_system.infrastructure.repositories.UserRepository;
@@ -26,7 +27,7 @@ public class WalletService {
     }
 
     public Wallet getWalletByUserId(Long userId) {
-         User userEntity = userRepository.findById(userId).orElseThrow();
+         User userEntity = userRepository.findById(userId).orElseThrow(() ->  new ResourceNotFoundException(userId));
          return userEntity.getWallet();
     }
 }

@@ -2,11 +2,15 @@ package com.said.simplified_transaction_system.business.services;
 
 import com.said.simplified_transaction_system.business.dtos.UserRequestDto;
 import com.said.simplified_transaction_system.business.dtos.UserResponseDto;
+import com.said.simplified_transaction_system.business.exceptions.ConflictWithDataAlreadyRegisteredException;
+import com.said.simplified_transaction_system.business.exceptions.MissingDataException;
+import com.said.simplified_transaction_system.business.exceptions.ResourceNotFoundException;
 import com.said.simplified_transaction_system.business.mappers.UserMapper;
 import com.said.simplified_transaction_system.infrastructure.entities.User;
 import com.said.simplified_transaction_system.infrastructure.entities.Wallet;
 import com.said.simplified_transaction_system.infrastructure.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -21,9 +25,19 @@ public class UserService {
     private final WalletService walletService;
 
     public UserResponseDto createUser(UserRequestDto userRequest){
-        User newUser = userRepository.save(userMapper.toUserEntity(userRequest));
-        createWallet(new Wallet(null, null, newUser));
-        return userMapper.toUserResponse(newUser);
+        try{
+            User newUser = userRepository.save(userMapper.toUserEntity(userRequest));
+            createWallet(new Wallet(null, null, newUser));
+            return userMapper.toUserResponse(newUser);
+        }
+        catch (NullPointerException e) {
+            throw new MissingDataException("Ensure that all necessary data has been provided. " +
+                    "firstName, lastName, cpfCnpj, email, password and userType");
+        }
+        catch (DataIntegrityViolationException e) {
+            throw new ConflictWithDataAlreadyRegisteredException(
+            "Email and cpf-cnpj must be unique for each user in the system.");
+        }
     }
 
     private void createWallet(Wallet walletEntity){
@@ -42,10 +56,15 @@ public class UserService {
 
     public UserResponseDto getUserById(Long id) {
         return userMapper.toUserResponse(
-                userRepository.findById(id).orElseThrow());
+                userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException(id)));
     }
 
     public void deleteUserById(Long id) {
-        userRepository.deleteById(id);
+        if (!userRepository.existsById(id)) {
+            throw new ResourceNotFoundException(id);
+        }
+        else {
+            userRepository.deleteById(id);
+        }
     }
 }
