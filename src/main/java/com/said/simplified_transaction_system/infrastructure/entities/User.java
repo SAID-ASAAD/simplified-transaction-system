@@ -39,5 +39,4 @@ public class User {
     void prePersist() {
         this.fullName = this.firstName + " " + this.lastName;
     }
-
 }
